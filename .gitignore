@@ -59,3 +59,8 @@ uvicorn.pid
 # NOTE: selected_model.joblib & model_metadata.json are intentionally
 # tracked — they are required for live RF prediction on Render.
 # data/ and references/ are also tracked for research reproducibility.
+
+# Cloudflare Tunnel
+cloudflared.exe
+*.exe
+
