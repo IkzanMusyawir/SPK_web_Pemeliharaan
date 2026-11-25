@@ -1,0 +1,7 @@
+# Hal yang Masih Perlu Diselesaikan
+
+1. **Profil AHP dasar v1.0 telah dikunci.** Matriks dan bobot saat ini dipakai sama pada dashboard dan artikel. Literatur mendukung pemilihan lima sensor, tetapi angka pairwise tetap merupakan penetapan peneliti dengan justifikasi literatur (bukan bobot langsung dari jurnal dan bukan penilaian pakar). Bila nanti ditemukan rujukan numerik yang benar-benar sebanding atau ada penilaian pakar, buat profil versi baru dan hitung ulang seluruh hasil; jangan mengubah angka tanpa dokumentasi.
+2. **Penyelarasan artikel.** Draft artikel lama masih memuat hasil 111 alternatif. Hasil eksperimen final terbaru memuat 113 alternatif. Seluruh angka RF, tabel TOPSIS, dan evaluasi harus mengikuti satu eksekusi eksperimen final. Definisi Recall@K perlu mengikuti keputusan metodologi/proposal terbaru dan dikonfirmasi dengan dosen.
+3. **Validasi data operasional.** Model dilatih pada AI4I 2020 sintetis. Perlu uji eksternal dengan data nyata yang memiliki enam fitur sepadan dan definisi Type yang sama sebelum hasil dipakai untuk keputusan teknis.
+4. **Keamanan penggunaan.** Belum ada autentikasi. Sebelum hosting publik perlu login, HTTPS, rate limiting, pembatasan akses, serta kebijakan penyimpanan dan perlindungan data.
+5. **Interpretasi ranking.** Vi adalah indeks relatif pada satu batch. Jangan mengubahnya menjadi kategori aman/waspada/kritis tanpa dasar dan validasi pakar. TOPSIS memerlukan sedikitnya dua alternatif yang diprediksi gagal.

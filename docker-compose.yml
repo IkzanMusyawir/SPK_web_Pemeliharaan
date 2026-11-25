@@ -1,0 +1,11 @@
+services:
+  spk-dashboard:
+    build: .
+    container_name: spk-dashboard
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts/model_artifacts:/app/artifacts/model_artifacts:ro
+      - ./references:/app/references:ro
+      - ./data:/app/data:ro
+    restart: unless-stopped

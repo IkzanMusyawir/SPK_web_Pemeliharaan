@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111111" />
+  <title>SPK — Predictive Maintenance System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ══════════════ SIDEBAR ══════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <a class="sidebar-brand" href="#top" aria-label="Home">
+      <div class="sidebar-logo">SPK</div>
+      <div class="sidebar-brand-text">
+        <strong>Predictive Maintenance</strong>
+        <small>Decision Support System</small>
+      </div>
+    </a>
+
+    <nav class="sidebar-nav" aria-label="Navigation">
+      <div class="sidebar-nav-label">Analysis</div>
+
+      <a href="#overview-section" class="nav-item active" data-nav="overview-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+        </span>
+        <span class="nav-text">Overview</span>
+      </a>
+
+      <a href="#input-section" class="nav-item" data-nav="input-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </span>
+        <span class="nav-text">Input Data</span>
+      </a>
+
+      <a href="#rf-section" class="nav-item" data-nav="rf-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/>
+            <path d="M7 14v-3a3 3 0 0 1 3-3h4"/><path d="M17 10V7"/>
+          </svg>
+        </span>
+        <span class="nav-text">Random Forest</span>
+      </a>
+
+      <a href="#ahp-section" class="nav-item" data-nav="ahp-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="21" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/>
+            <line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="3" y2="18"/>
+            <line x1="7" y1="2" x2="17" y2="2"/><line x1="7" y1="22" x2="17" y2="22"/>
+          </svg>
+        </span>
+        <span class="nav-text">AHP</span>
+      </a>
+
+      <a href="#topsis-section" class="nav-item" data-nav="topsis-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </span>
+        <span class="nav-text">TOPSIS</span>
+      </a>
+
+      <div class="sidebar-nav-label">Validation</div>
+
+      <a href="#compare-section" class="nav-item" data-nav="compare-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </span>
+        <span class="nav-text">Verifikasi</span>
+      </a>
+
+      <a href="#evaluation-section" class="nav-item" data-nav="evaluation-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </span>
+        <span class="nav-text">Evaluasi</span>
+      </a>
+
+      <a href="#method-section" class="nav-item" data-nav="method-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41M22 12h-2M4 12H2M12 22v-2M12 4V2"/>
+          </svg>
+        </span>
+        <span class="nav-text">Metode</span>
+      </a>
+
+      <a href="#export-section" class="nav-item" data-nav="export-section">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </span>
+        <span class="nav-text">Ekspor</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="sidebar-toggle-btn" id="sidebarToggle" type="button" title="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <span class="toggle-label">Perkecil</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <div class="main-wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" title="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div class="topbar-breadcrumb">
+        SPK
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <span id="breadcrumbLabel">Overview</span>
+      </div>
+      <div class="top-actions">
+        <span id="systemBadge" class="status-pill pending">Memeriksa sistem…</span>
+        <button class="icon-button" id="refreshStatus" type="button" title="Periksa kesiapan sistem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="container">
+
+      <!-- ── HERO ── -->
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">SISTEM PENDUKUNG KEPUTUSAN</div>
+          <h1>Predictive Maintenance<br>Decision Support System</h1>
+          <p>Machine Failure Classification &amp; Maintenance Priority Ranking. Memproses kondisi sensor, menyaring observasi prediksi kegagalan, dan menyusun urutan prioritas pemeriksaan mesin industri.</p>
+          <div class="hero-tags">
+            <span>AI4I 2020 Dataset</span>
+            <span>RF-SMOTENC</span>
+            <span>AHP</span>
+            <span>TOPSIS</span>
+            <span>Industry 4.0</span>
+          </div>
+        </div>
+        <div class="hero-meta">
+          <span class="meta-label">MODEL STATUS</span>
+          <strong id="modelName">Memeriksa…</strong>
+          <span id="modelVersion" class="muted">—</span>
+          <span class="meta-label meta-gap">ACTIVE MODE</span>
+          <strong id="activeMode">Belum ada analisis</strong>
+        </div>
+      </section>
+
+      <div id="globalAlert" class="alert alert-info" role="status">Memeriksa kesiapan layanan dan sumber data…</div>
+
+      <!-- ── OVERVIEW ── -->
+      <section class="section-block" id="overview-section">
+        <div class="section-title">
+          <div>
+            <div class="eyebrow">RINGKASAN</div>
+            <h2>Analysis Overview</h2>
+            <p>Statistik akan terisi setelah data diproses.</p>
+          </div>
+          <span class="tag" id="analysisModeTag">Belum ada analisis</span>
+        </div>
+        <div class="metric-grid">
+          <article class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">Total Observations</span>
+              <div class="metric-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
+                  <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+                </svg>
+              </div>
+            </div>
+            <strong id="metricTotal">—</strong>
+            <small>Observasi yang diproses</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">Predicted Failure</span>
+              <div class="metric-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+            </div>
+            <strong id="metricFail">—</strong>
+            <small>Random Forest · kelas 1</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">Predicted Normal</span>
+              <div class="metric-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+            </div>
+            <strong id="metricNormal">—</strong>
+            <small>Random Forest · kelas 0</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">TOPSIS Alternatives</span>
+              <div class="metric-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+              </div>
+            </div>
+            <strong id="metricCandidates">—</strong>
+            <small>Hanya prediksi kelas 1</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">AHP Consistency Ratio</span>
+              <div class="metric-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </div>
+            </div>
+            <strong id="metricCR">—</strong>
+            <small id="metricCRCaption">Konsistensi pembobotan</small>
+          </article>
+        </div>
+      </section>
+
+      <!-- ── INPUT DATA ── -->
+      <section class="panel" id="input-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 01</div>
+            <h2>Input Data Observasi Mesin</h2>
+            <p>Unggah file CSV/Excel atau input manual. Label aktual tidak wajib.</p>
+          </div>
+          <span class="tag tag-dark">Input Data</span>
+        </div>
+        <div class="input-tabs" role="tablist">
+          <button class="tab active" data-tab="uploadPane" type="button">Upload File</button>
+          <button class="tab" data-tab="manualPane" type="button">Input Manual</button>
+          <button class="tab" data-tab="demoPane" type="button">Data Uji Penelitian</button>
+        </div>
+
+        <!-- Upload pane -->
+        <div id="uploadPane" class="tab-pane active">
+          <div class="upload-box">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <div class="upload-copy">
+              <strong>Pilih file CSV atau Excel</strong>
+              <p>Maksimum 8 MB · XLSX memakai sheet pertama · Machine failure opsional</p>
+              <input type="file" id="fileInput" accept=".csv,.xlsx" />
+            </div>
+          </div>
+          <div class="hint">
+            <strong>Kolom wajib:</strong> Type (L/M/H) · Air temperature [K] · Process temperature [K] · Rotational speed [rpm] · Torque [Nm] · Tool wear [min].
+            UDI/ID mesin opsional. Machine failure hanya untuk metrik evaluasi, bukan fitur prediksi.
+          </div>
+          <div class="inline-actions">
+            <button class="btn btn-secondary" id="validateUpload" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Validasi &amp; Pratinjau
+            </button>
+            <button class="btn btn-primary" id="analyzeUpload" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Jalankan Analisis
+            </button>
+            <a class="text-link" href="/api/template/csv">Unduh Template CSV</a>
+          </div>
+          <div id="uploadPreview" class="preview-panel hidden"></div>
+        </div>
+
+        <!-- Manual pane -->
+        <div id="manualPane" class="tab-pane">
+          <div class="form-grid">
+            <label>UDI / ID mesin <span class="optional">Opsional</span><input id="mUdi" placeholder="Contoh: M001" /></label>
+            <label>Type<select id="mType"><option value="L">L</option><option value="M">M</option><option value="H">H</option></select></label>
+            <label>Air temperature (K)<input id="mAir" type="number" step="any" placeholder="298.1" /></label>
+            <label>Process temperature (K)<input id="mProcess" type="number" step="any" placeholder="308.6" /></label>
+            <label>Rotational speed (rpm)<input id="mRpm" type="number" step="any" placeholder="1551" /></label>
+            <label>Torque (Nm)<input id="mTorque" type="number" step="any" placeholder="42.8" /></label>
+            <label>Tool wear (min)<input id="mWear" type="number" step="any" placeholder="120" /></label>
+          </div>
+          <div class="inline-actions">
+            <button class="btn btn-secondary" id="addManual" type="button">Tambahkan ke Batch</button>
+            <button class="btn btn-quiet" id="clearManual" type="button">Kosongkan Batch</button>
+          </div>
+          <div id="manualBatch" class="batch-preview empty">Belum ada observasi ditambahkan.</div>
+          <div class="inline-actions">
+            <button class="btn btn-primary" id="analyzeManual" type="button" disabled>Analisis Batch Manual</button>
+          </div>
+          <p class="hint">Masukkan minimal dua observasi diprediksi gagal agar TOPSIS dapat membuat peringkat.</p>
+        </div>
+
+        <!-- Demo pane -->
+        <div id="demoPane" class="tab-pane">
+          <div class="demo-callout">
+            <div>
+              <strong>Test Set AI4I 2020 · 2.000 Observasi</strong>
+              <p>Memakai split stratified 80:20 dengan random_state 42. Data ini digunakan untuk menguji ulang pipeline model dan membandingkan hasil dengan referensi Excel.</p>
+            </div>
+            <button class="btn btn-primary" id="analyzeDemo" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Analisis Data Uji
+            </button>
+          </div>
+        </div>
+
+        <div class="progress-wrap hidden" id="progress">
+          <div class="spinner"></div>
+          <span>Memproses validasi, Random Forest, AHP, dan TOPSIS…</span>
+        </div>
+      </section>
+
+      <!-- ── RANDOM FOREST ── -->
+      <section class="panel" id="rf-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 02</div>
+            <h2>Klasifikasi Random Forest</h2>
+            <p>Seluruh observasi ditampilkan. Pfailure adalah informasi pendukung, bukan bobot TOPSIS.</p>
+          </div>
+          <span class="tag tag-dark">RF-SMOTENC</span>
+        </div>
+        <div id="rfMetrics" class="rf-metrics"></div>
+        <div class="table-tools">
+          <strong>Semua Hasil Prediksi</strong>
+          <input id="rfSearch" placeholder="Cari UDI / status…" aria-label="Cari hasil prediksi" />
+          <select id="rfFilter">
+            <option value="all">Semua prediksi</option>
+            <option value="1">Diprediksi gagal</option>
+            <option value="0">Diprediksi normal</option>
+          </select>
+          <span id="rfCount" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>UDI / ID</th><th>Type</th><th>Air (K)</th><th>Process (K)</th>
+              <th>RPM</th><th>Torque</th><th>Wear</th><th>Prediksi</th><th>Pfailure</th><th>Aktual</th>
+            </tr></thead>
+            <tbody id="rfTable"><tr><td colspan="10" class="empty-cell">Belum ada data diproses.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="rfPagination"></div>
+      </section>
+
+      <!-- ── AHP ── -->
+      <section class="panel" id="ahp-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 03</div>
+            <h2>Pembobotan Kriteria AHP</h2>
+            <p>Profil dasar AHP v1.0 digunakan secara tetap pada seluruh analisis.</p>
+          </div>
+          <span id="ahpStatus" class="status-pill warning">Profil dasar terkunci</span>
+        </div>
+        <div class="alert alert-warning compact">
+          Profil AHP dasar v1.0 dikunci untuk menjaga konsistensi. Nilai perbandingan berpasangan merupakan penetapan peneliti yang diinformasikan oleh literatur, <strong>bukan bobot yang dikutip langsung dari satu jurnal</strong>. CR menguji konsistensi internal matriks.
+        </div>
+        <div class="ahp-layout">
+          <div>
+            <div class="subhead-row"><h3>Matriks Perbandingan Berpasangan · Tetap</h3></div>
+            <div id="ahpMatrix" class="matrix-wrap"></div>
+            <div class="hint">Matriks ini dipakai sebagai profil dasar penelitian. Perubahan hanya dilakukan melalui revisi versi metodologi.</div>
+          </div>
+          <div>
+            <h3>Bobot Prioritas Kriteria</h3>
+            <div id="weightBars" class="weight-bars"></div>
+            <div class="cr-box">
+              <div><span>λ Maksimum</span><strong id="lambdaValue">—</strong></div>
+              <div><span>Consistency Index (CI)</span><strong id="ciValue">—</strong></div>
+              <div><span>Random Index (RI)</span><strong id="riValue">1,12</strong></div>
+              <div><span>Consistency Ratio (CR)</span><strong id="crValue">—</strong></div>
+            </div>
+            <div id="crNotice" class="alert alert-info compact">CR ≤ 0,10 menunjukkan matriks konsisten.</div>
+          </div>
+        </div>
+        <details class="detail-block">
+          <summary>Lihat matriks normalisasi dan komponen AHP</summary>
+          <div class="detail-grid">
+            <div><h4>Matriks Ternormalisasi</h4><pre id="ahpNormalized"></pre></div>
+            <div><h4>A × w dan λ Masing-masing Kriteria</h4><pre id="ahpLambda"></pre></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ── TOPSIS ── -->
+      <section class="panel" id="topsis-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 04</div>
+            <h2>Peringkat Prioritas TOPSIS</h2>
+            <p>Memeringkat baris yang diprediksi gagal oleh Random Forest.</p>
+          </div>
+          <span class="tag" id="topsisCount">— alternatif</span>
+        </div>
+        <div class="alert alert-info compact">
+          <strong>Catatan:</strong> Vi adalah indeks prioritas relatif di dalam batch saat ini — bukan probabilitas kegagalan atau tingkat keparahan kerusakan.
+        </div>
+        <div class="chart-card">
+          <div class="subhead-row">
+            <h3>Top 10 Prioritas Tertinggi</h3>
+            <span class="hint">Berdasarkan nilai Vi</span>
+          </div>
+          <div id="topChart" class="bar-chart"><p class="muted">Belum ada hasil TOPSIS.</p></div>
+        </div>
+        <div class="table-tools">
+          <strong>Seluruh Peringkat TOPSIS</strong>
+          <input id="rankSearch" placeholder="Cari UDI…" aria-label="Cari peringkat" />
+          <select id="rankFilter">
+            <option value="all">Semua alternatif</option>
+            <option value="1">Aktual gagal</option>
+            <option value="0">Aktual normal</option>
+          </select>
+          <select id="rankView">
+            <option value="all">Semua</option>
+            <option value="top10">Top 10</option>
+            <option value="top20">Top 20</option>
+            <option value="bottom5">Bottom 5</option>
+          </select>
+          <span id="rankCount" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Rank</th><th>UDI / ID</th><th>Type</th><th>Air (K)</th><th>Process (K)</th>
+              <th>RPM</th><th>Torque</th><th>Wear</th><th>Pfailure</th><th>D+</th><th>D−</th><th>Vi</th><th>Aktual</th>
+            </tr></thead>
+            <tbody id="rankTable"><tr><td colspan="13" class="empty-cell">Belum ada alternatif yang diranking.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="rankPagination"></div>
+        <details class="detail-block">
+          <summary>Detail perhitungan TOPSIS</summary>
+          <div class="detail-grid">
+            <div><h4>Solusi Ideal Positif (A+)</h4><pre id="idealPos"></pre></div>
+            <div><h4>Solusi Ideal Negatif (A−)</h4><pre id="idealNeg"></pre></div>
+            <div><h4>Normalisasi dan Pembobotan</h4><pre id="matrixDetail"></pre></div>
+            <div><h4>Arah Kriteria</h4><pre>C1 Air Temperature    — Benefit
+C2 Process Temp.      — Benefit
+C3 Rotational Speed   — Cost
+C4 Torque             — Benefit
+C5 Tool Wear          — Benefit
+
+Pfailure tidak menjadi kriteria TOPSIS.</pre></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ── VERIFIKASI ── -->
+      <section class="panel" id="compare-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 05</div>
+            <h2>Perbandingan Manual &amp; Sistem</h2>
+            <p>Hasil sistem dibandingkan dengan 111 alternatif workbook berdasarkan UDI.</p>
+          </div>
+          <span class="tag">End-to-end · 111 vs 113</span>
+        </div>
+        <div id="sameInputCard" class="same-input-card">
+          <div>
+            <strong>Uji Reproduksi TOPSIS — Input Identik</strong>
+            <p>Membandingkan 111 alternatif Excel dan Python dengan masukan identik. Menguji kesesuaian rumus, bukan kinerja RF.</p>
+          </div>
+          <div class="same-input-result">
+            <strong id="sameInputRank">—</strong>
+            <span>peringkat sama</span>
+            <small id="sameInputDiff">Selisih Vi maksimum: —</small>
+          </div>
+        </div>
+        <div class="compare-stats" id="compareStats">
+          <div class="compare-stat"><span>Status</span><strong>Menunggu data uji penelitian</strong></div>
+        </div>
+        <div class="alert alert-info compact" id="compareWarning">Bagian ini aktif pada test set penelitian yang sama. Perbandingan antar-batch bukan ukuran akurasi.</div>
+        <div class="table-tools">
+          <strong>Perbandingan Seluruh UDI</strong>
+          <select id="compareFilter">
+            <option value="all">Semua status</option>
+            <option value="same">Peringkat sama</option>
+            <option value="diff">Peringkat berbeda</option>
+            <option value="manual">Tidak ada di sistem</option>
+            <option value="system">Hanya ada di sistem</option>
+          </select>
+          <input id="compareSearch" placeholder="Cari UDI…" aria-label="Cari UDI" />
+          <span id="compareCount" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>UDI</th><th>Rank Manual</th><th>Rank Sistem</th>
+              <th>Vi Manual</th><th>Vi Sistem</th><th>Selisih Rank</th><th>Status</th>
+            </tr></thead>
+            <tbody id="compareTable"><tr><td colspan="7" class="empty-cell">Jalankan analisis pada test set penelitian.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="comparePagination"></div>
+        <div class="top-bottom-grid">
+          <div class="mini-card"><h3>Top 20 — Overlap</h3><div id="topOverlap" class="muted">—</div></div>
+          <div class="mini-card"><h3>Bottom 5 — Overlap</h3><div id="bottomOverlap" class="muted">—</div></div>
+        </div>
+      </section>
+
+      <!-- ── EVALUASI ── -->
+      <section class="panel" id="evaluation-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">LANGKAH 06</div>
+            <h2>Evaluasi Klasifikasi &amp; Ranking</h2>
+            <p>Metrik hanya ditampilkan ketika data memuat label aktual Machine failure.</p>
+          </div>
+        </div>
+        <div id="evaluationContent"><div class="empty-state">Belum ada evaluasi. Data tanpa label aktual tidak menghasilkan metrik performa.</div></div>
+      </section>
+
+      <!-- ── METODE ── -->
+      <section class="panel" id="method-section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">METODE</div>
+            <h2>Alur dan Dasar Perhitungan</h2>
+            <p>Rangkaian analisis yang digunakan dalam penelitian.</p>
+          </div>
+          <span class="tag">Random Forest → AHP → TOPSIS</span>
+        </div>
+        <div class="method-flow">
+          <article>
+            <div class="method-step-num">01</div>
+            <h3>Random Forest</h3>
+            <p>Mengklasifikasikan status kegagalan dari Type dan lima parameter sensor. Prediksi kelas 1 menyaring calon alternatif TOPSIS.</p>
+          </article>
+          <article>
+            <div class="method-step-num">02</div>
+            <h3>AHP</h3>
+            <p>Menentukan bobot relatif lima kriteria melalui perbandingan berpasangan dan menguji konsistensi dengan Consistency Ratio (CR).</p>
+          </article>
+          <article>
+            <div class="method-step-num">03</div>
+            <h3>TOPSIS</h3>
+            <p>Menghitung kedekatan setiap alternatif terhadap solusi ideal positif dan negatif, kemudian mengurutkan Vi tertinggi sebagai prioritas.</p>
+          </article>
+        </div>
+        <div class="method-grid">
+          <div>
+            <h3>Variabel Random Forest</h3>
+            <p>Type (L/M/H), Air temperature [K], Process temperature [K], Rotational speed [rpm], Torque [Nm], Tool wear [min]. UDI/Product ID bukan prediktor; Machine failure hanya label evaluasi.</p>
+          </div>
+          <div>
+            <h3>Kriteria TOPSIS</h3>
+            <p>C1 Air Temperature (Benefit), C2 Process Temperature (Benefit), C3 Rotational Speed (Cost), C4 Torque (Benefit), C5 Tool Wear (Benefit). Nilai sensor asli digunakan — tidak distandardisasi.</p>
+          </div>
+          <div>
+            <h3>Parameter Eksperimen</h3>
+            <p>AI4I 2020: 10.000 observasi sintetis; split stratified 80:20; random_state 42; SMOTENC hanya pada data latih; threshold kelas 1 jika Pfailure &gt; 0,50.</p>
+          </div>
+          <div>
+            <h3>Batas Interpretasi</h3>
+            <p>Model mengklasifikasikan status kegagalan, bukan RUL. Vi merupakan indeks prioritas relatif dalam batch saat ini — bukan probabilitas gagal atau tingkat keparahan kerusakan.</p>
+          </div>
+        </div>
+        <div class="alert alert-warning">
+          Model RF dilatih menggunakan AI4I 2020 yang bersifat sintetis. Hasil pada mesin nyata belum tervalidasi dan tidak menggantikan inspeksi teknisi atau prosedur keselamatan.
+        </div>
+      </section>
+
+      <!-- ── EXPORT ── -->
+      <section class="export-row" id="export-section">
+        <div>
+          <strong>Ekspor Hasil Analisis</strong>
+          <p>Unduh workbook lengkap atau data prediksi, ranking, dan perbandingan dalam format CSV.</p>
+        </div>
+        <div class="export-actions">
+          <button id="exportXlsx" class="btn btn-light" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            Excel Lengkap
+          </button>
+          <button id="exportRankingCsv" class="btn btn-outline-light" type="button" disabled>Ranking CSV</button>
+          <button id="exportPredCsv" class="btn btn-outline-light" type="button" disabled>Prediksi CSV</button>
+          <button id="exportCompareCsv" class="btn btn-outline-light" type="button" disabled>Perbandingan CSV</button>
+        </div>
+      </section>
+
+      <footer>
+        <span>SPK Prioritas Pemeliharaan Prediktif · AI4I 2020</span>
+        <span>Prototype penelitian · bukan sistem diagnosis mesin industri.</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>
