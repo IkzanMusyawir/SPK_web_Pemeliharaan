@@ -391,18 +391,48 @@
           <div>
             <div class="eyebrow">LANGKAH 03</div>
             <h2>Pembobotan Kriteria AHP</h2>
-            <p>Profil dasar AHP v1.0 digunakan secara tetap pada seluruh analisis.</p>
+            <p id="ahpSubtitle">Pilih profil dasar penelitian v1.0 atau atur bobot/matriks AHP secara manual.</p>
           </div>
           <span id="ahpStatus" class="status-pill warning">Profil dasar terkunci</span>
         </div>
-        <div class="alert alert-warning compact">
+        <div class="input-tabs ahp-mode-tabs" role="tablist" aria-label="Mode pembobotan AHP">
+          <button class="tab active" data-ahp-mode="default" type="button">Profil Dasar v1.0 (Default)</button>
+          <button class="tab" data-ahp-mode="weights" type="button">Atur Bobot Langsung (%)</button>
+          <button class="tab" data-ahp-mode="matrix" type="button">Atur Matriks Berpasangan (Saaty)</button>
+        </div>
+        <div id="ahpBanner" class="alert alert-warning compact">
           Profil AHP dasar v1.0 dikunci untuk menjaga konsistensi. Nilai perbandingan berpasangan merupakan penetapan peneliti yang diinformasikan oleh literatur, <strong>bukan bobot yang dikutip langsung dari satu jurnal</strong>. CR menguji konsistensi internal matriks.
         </div>
         <div class="ahp-layout">
           <div>
-            <div class="subhead-row"><h3>Matriks Perbandingan Berpasangan · Tetap</h3></div>
-            <div id="ahpMatrix" class="matrix-wrap"></div>
-            <div class="hint">Matriks ini dipakai sebagai profil dasar penelitian. Perubahan hanya dilakukan melalui revisi versi metodologi.</div>
+            <div id="ahpMatrixContainer">
+              <div class="subhead-row">
+                <h3 id="ahpMatrixTitle">Matriks Perbandingan Berpasangan · Tetap</h3>
+                <span id="ahpMatrixBadge" class="hint">Read-only</span>
+              </div>
+              <div id="ahpMatrix" class="matrix-wrap"></div>
+              <div id="ahpMatrixHint" class="hint">Matriks ini dipakai sebagai profil dasar penelitian. Gunakan tab di atas untuk mengatur bobot atau matriks secara manual.</div>
+            </div>
+            <div id="ahpWeightsContainer" class="hidden">
+              <div class="subhead-row">
+                <h3>Pengaturan Bobot Kriteria Manual</h3>
+                <button class="btn btn-quiet btn-small" id="equalWeightsBtn" type="button">Samakan Rata (20%)</button>
+              </div>
+              <div id="ahpWeightsEditor" class="ahp-weights-editor"></div>
+              <div class="ahp-weights-total">
+                <span>Total Input: <strong id="ahpRawTotal">100%</strong></span>
+                <span class="muted">Otomatis dinormalisasi ke 100% untuk perhitungan TOPSIS</span>
+              </div>
+            </div>
+            <div class="inline-actions ahp-actions">
+              <button class="btn btn-primary hidden" id="reapplyAhpBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Terapkan &amp; Hitung Ulang TOPSIS
+              </button>
+              <button class="btn btn-secondary hidden" id="resetAhpBtn" type="button">
+                Reset ke Profil Dasar v1.0
+              </button>
+            </div>
           </div>
           <div>
             <h3>Bobot Prioritas Kriteria</h3>

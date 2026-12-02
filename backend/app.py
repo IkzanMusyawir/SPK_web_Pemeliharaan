@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from backend.spk_core import (
     BASE_DIR, MODEL_PATH, METADATA_PATH, MANUAL_PATH, DATASET_PATH,
     FEATURE_COLUMNS, SENSOR_COLUMNS, TARGET, PROVISIONAL_AHP_MATRIX,
-    read_input_file, validate_input, load_model, ahp_calculate,
+    read_input_file, validate_input, load_model, ahp_calculate, ahp_from_weights,
     topsis_calculate, load_manual_reference, compare_manual,
     evaluate_predictions, make_demo_test_data, safe_json,
     load_research_predictions, is_exact_research_test_data,
@@ -38,10 +38,15 @@ RESULT_TTL_SECONDS = 30 * 60
 class ManualPayload(BaseModel):
     rows: list[dict[str, Any]] = Field(min_length=1, max_length=500)
     ahp_matrix: list[list[float]] | None = None
+    ahp_weights: list[float] | None = None
 
 
 class AHPCheckPayload(BaseModel):
     matrix: list[list[float]]
+
+
+class AHPWeightsPayload(BaseModel):
+    weights: list[float]
 
 
 class ValidateRowsPayload(BaseModel):
@@ -94,7 +99,11 @@ def _require_reciprocal_saaty(matrix: Any) -> None:
         raise ValueError("Nilai perbandingan pada segitiga atas harus berada pada skala Saaty 1/9 sampai 9.")
 
 
-def _run_analysis(df: pd.DataFrame, ahp_matrix: list[list[float]] | None = None) -> dict[str, Any]:
+def _run_analysis(
+    df: pd.DataFrame,
+    ahp_matrix: list[list[float]] | None = None,
+    ahp_weights: list[float] | None = None,
+) -> dict[str, Any]:
     clean, errors, warnings = validate_input(df)
     research_match = is_exact_research_test_data(clean, RESEARCH_PREDICTIONS)
 
@@ -128,14 +137,30 @@ def _run_analysis(df: pd.DataFrame, ahp_matrix: list[list[float]] | None = None)
                    " Saat ini dashboard masih dapat memproses test set AI4I 2020 yang cocok persis dengan output notebook. Untuk data baru, pasang selected_model.joblib dan model_metadata.json dari satu eksekusi notebook final."
         )
 
-    matrix = np.asarray(ahp_matrix, dtype=float) if ahp_matrix is not None else DEFAULT_AHP_MATRIX
-    try:
-        _require_reciprocal_saaty(matrix)
-        ahp = ahp_calculate(matrix)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if not ahp["consistent"]:
-        raise HTTPException(status_code=422, detail=f"Matriks AHP belum konsisten (CR={ahp['cr']:.4f}). Perbaiki perbandingan sebelum menjalankan TOPSIS.")
+    is_default_ahp = False
+    if ahp_weights is not None:
+        try:
+            ahp = ahp_from_weights(ahp_weights)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        matrix = np.asarray(ahp_matrix, dtype=float) if ahp_matrix is not None else DEFAULT_AHP_MATRIX
+        try:
+            _require_reciprocal_saaty(matrix)
+            ahp = ahp_calculate(matrix)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not ahp["consistent"]:
+            raise HTTPException(status_code=422, detail=f"Matriks AHP belum konsisten (CR={ahp['cr']:.4f}). Perbaiki perbandingan sebelum menjalankan TOPSIS.")
+        is_default_ahp = np.allclose(matrix, DEFAULT_AHP_MATRIX, atol=1e-9)
+        if not is_default_ahp:
+            ahp["source"] = "MATRIKS_PAIRWISE_AHP_KUSTOM"
+
+    ahp_note = (
+        "Profil AHP dasar v1.0 digunakan tetap. Justifikasi literatur mendukung pemilihan kriteria, sedangkan angka pairwise merupakan penetapan peneliti; bukan bobot numerik yang dikutip langsung dari satu artikel atau hasil penilaian pakar."
+        if is_default_ahp
+        else "Analisis menggunakan konfigurasi bobot/matriks AHP kustom yang diatur manual oleh pengguna."
+    )
 
     candidates = predictions[predictions["Prediksi_RF"] == 1].copy()
     ranking, topsis_summary = topsis_calculate(candidates, ahp["weights"])
@@ -160,7 +185,7 @@ def _run_analysis(df: pd.DataFrame, ahp_matrix: list[list[float]] | None = None)
         "warnings": warnings + [
             "AI4I 2020 merupakan dataset sintetis. Prediksi bukan diagnosis pasti.",
             "Probabilitas RF adalah informasi pendukung dan bukan kriteria keenam TOPSIS.",
-            "Profil AHP dasar v1.0 digunakan tetap. Justifikasi literatur mendukung pemilihan kriteria, sedangkan angka pairwise merupakan penetapan peneliti; bukan bobot numerik yang dikutip langsung dari satu artikel atau hasil penilaian pakar.",
+            ahp_note,
             "Vi merupakan indeks prioritas relatif dalam kumpulan alternatif yang sedang dianalisis, bukan probabilitas kegagalan."
         ],
         "input_valid": clean,
@@ -249,7 +274,18 @@ def ahp_default():
 def ahp_check(payload: AHPCheckPayload):
     try:
         _require_reciprocal_saaty(payload.matrix)
-        return safe_json(ahp_calculate(payload.matrix))
+        res = ahp_calculate(payload.matrix)
+        if not np.allclose(np.asarray(payload.matrix, dtype=float), DEFAULT_AHP_MATRIX, atol=1e-9):
+            res["source"] = "MATRIKS_PAIRWISE_AHP_KUSTOM"
+        return safe_json(res)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/ahp/weights")
+def ahp_weights_endpoint(payload: AHPWeightsPayload):
+    try:
+        return safe_json(ahp_from_weights(payload.weights))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -301,12 +337,13 @@ async def validate_file(file: UploadFile = File(...)):
 
 
 @app.post("/api/analyze/upload")
-async def analyze_upload(file: UploadFile = File(...), ahp_matrix: str = Form("")):
+async def analyze_upload(file: UploadFile = File(...), ahp_matrix: str = Form(""), ahp_weights: str = Form("")):
     content = await file.read()
     try:
         df = read_input_file(file.filename or "input.csv", content)
         matrix = json.loads(ahp_matrix) if ahp_matrix else None
-        return _public_result(_run_analysis(df, matrix))
+        weights = json.loads(ahp_weights) if ahp_weights else None
+        return _public_result(_run_analysis(df, matrix, weights))
     except HTTPException:
         raise
     except (ValueError, json.JSONDecodeError) as exc:
@@ -321,7 +358,7 @@ def analyze_manual(payload: ManualPayload):
             "Air temperature": "Air temperature [K]", "Process temperature": "Process temperature [K]",
             "Rotational speed": "Rotational speed [rpm]", "Torque": "Torque [Nm]", "Tool wear": "Tool wear [min]",
         })
-        return _public_result(_run_analysis(df, payload.ahp_matrix))
+        return _public_result(_run_analysis(df, payload.ahp_matrix, payload.ahp_weights))
     except HTTPException:
         raise
     except ValueError as exc:
@@ -329,11 +366,12 @@ def analyze_manual(payload: ManualPayload):
 
 
 @app.post("/api/analyze/demo")
-def analyze_demo(ahp_matrix: str = Form("")):
+def analyze_demo(ahp_matrix: str = Form(""), ahp_weights: str = Form("")):
     try:
         df = make_demo_test_data()
         matrix = json.loads(ahp_matrix) if ahp_matrix else None
-        return _public_result(_run_analysis(df, matrix))
+        weights = json.loads(ahp_weights) if ahp_weights else None
+        return _public_result(_run_analysis(df, matrix, weights))
     except HTTPException:
         raise
     except Exception as exc:

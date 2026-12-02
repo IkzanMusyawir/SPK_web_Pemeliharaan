@@ -245,6 +245,33 @@ def ahp_calculate(matrix: Any) -> dict[str, Any]:
     }
 
 
+def ahp_from_weights(weights: Any) -> dict[str, Any]:
+    w = np.asarray(weights, dtype=float)
+    if w.shape != (5,) or not np.isfinite(w).all() or (w <= 0).any():
+        raise ValueError("Bobot AHP harus terdiri dari 5 nilai positif (> 0).")
+    total = float(w.sum())
+    if total <= 0:
+        raise ValueError("Jumlah bobot AHP harus lebih dari 0.")
+    w_norm = w / total
+    A = np.outer(w_norm, 1.0 / w_norm)
+    col_sums = A.sum(axis=0)
+    norm = A / col_sums
+    Aw = A @ w_norm
+    lambdas = Aw / w_norm
+    lambda_max = float(lambdas.mean())
+    ci = max(0.0, float((lambda_max - 5) / 4))
+    ri = 1.12
+    cr = max(0.0, float(ci / ri))
+    return {
+        "matrix": A.tolist(), "column_sums": col_sums.tolist(),
+        "normalized_matrix": norm.tolist(), "weights": w_norm.tolist(),
+        "aw": Aw.tolist(), "lambdas": lambdas.tolist(),
+        "lambda_max": lambda_max, "ci": ci, "ri": ri, "cr": cr,
+        "consistent": True,
+        "source": "BOBOT_MANUAL_LANGSUNG_DINORMALISASI",
+    }
+
+
 def topsis_calculate(candidates: pd.DataFrame, weights: list[float]) -> tuple[pd.DataFrame, dict[str, Any]]:
     if len(candidates) < 2:
         return pd.DataFrame(), {"message": "TOPSIS memerlukan minimal dua alternatif yang diprediksi gagal."}

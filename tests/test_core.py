@@ -146,3 +146,13 @@ def test_new_csv_without_actual_label_runs_live_rf_and_topsis():
     assert result["summary"]["candidate_count"] >= 2
     assert len(result["ranking"]) == result["summary"]["candidate_count"]
     assert result["evaluation"] is None
+
+
+def test_ahp_from_weights_normalizes_and_is_consistent():
+    from spk_core import ahp_from_weights
+    res = ahp_from_weights([10, 10, 20, 20, 40])
+    assert res["consistent"] is True
+    assert abs(sum(res["weights"]) - 1.0) < 1e-9
+    assert abs(res["weights"][0] - 0.10) < 1e-9
+    assert abs(res["weights"][4] - 0.40) < 1e-9
+    assert res["cr"] == 0.0

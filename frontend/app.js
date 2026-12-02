@@ -2,6 +2,12 @@
 
 const $ = (id) => document.getElementById(id);
 let ahpMatrix = null;
+let defaultAhpResult = null;
+let ahpMode = 'default'; // 'default' | 'weights' | 'matrix'
+let customAhpWeights = null;
+let ahpCurrentResult = null;
+let ahpWeightsTimer = null;
+let lastAnalysisAction = null;
 let current = null;
 let manualRows = [];
 let uploadValidated = false;
@@ -11,6 +17,21 @@ const COLS = {
   air: 'Air temperature [K]', process: 'Process temperature [K]',
   rpm: 'Rotational speed [rpm]', torque: 'Torque [Nm]', wear: 'Tool wear [min]'
 };
+const AHP_CRITERIA = [
+  { code: 'C1', label: 'Air Temperature', short: 'Air temp.', dir: 'Benefit' },
+  { code: 'C2', label: 'Process Temperature', short: 'Process temp.', dir: 'Benefit' },
+  { code: 'C3', label: 'Rotational Speed', short: 'Rotational speed', dir: 'Cost' },
+  { code: 'C4', label: 'Torque', short: 'Torque', dir: 'Benefit' },
+  { code: 'C5', label: 'Tool Wear', short: 'Tool wear', dir: 'Benefit' }
+];
+const SAATY_VALUES = [
+  { val: 9, label: '9' }, { val: 8, label: '8' }, { val: 7, label: '7' },
+  { val: 6, label: '6' }, { val: 5, label: '5' }, { val: 4, label: '4' },
+  { val: 3, label: '3' }, { val: 2, label: '2' }, { val: 1, label: '1' },
+  { val: 1 / 2, label: '1/2' }, { val: 1 / 3, label: '1/3' }, { val: 1 / 4, label: '1/4' },
+  { val: 1 / 5, label: '1/5' }, { val: 1 / 6, label: '1/6' }, { val: 1 / 7, label: '1/7' },
+  { val: 1 / 8, label: '1/8' }, { val: 1 / 9, label: '1/9' }
+];
 
 const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt = (x, d = 4) => (x === null || x === undefined || !Number.isFinite(Number(x)))
@@ -153,8 +174,11 @@ async function refreshStatus() {
       showAlert(status.model_error || 'Artefak model dan output referensi belum tersedia.', 'warning');
     }
     const ahp = await api('/api/ahp/default');
-    ahpMatrix = ahp.matrix;
-    renderAHP(ahp);
+    defaultAhpResult = ahp;
+    if (ahpMode === 'default' || !ahpMatrix) {
+      ahpMatrix = ahp.matrix.map((row) => [...row]);
+      renderAHP(ahp);
+    }
     renderSameInput(status.same_input_verification);
   } catch (error) {
     $('systemBadge').textContent = 'Layanan belum terhubung';
@@ -163,21 +187,201 @@ async function refreshStatus() {
   }
 }
 
+function fmtSaaty(v) {
+  const rounded = Math.round(v);
+  if (rounded >= 1 && Math.abs(v - rounded) < 1e-6) return String(rounded);
+  for (let k = 2; k <= 9; k++) {
+    if (Math.abs(v - (1 / k)) < 1e-6) return `1/${k}`;
+  }
+  return fmt(v, 3);
+}
+
+function setAhpMode(mode) {
+  ahpMode = mode;
+  document.querySelectorAll('.ahp-mode-tabs .tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.ahpMode === mode);
+  });
+  if (mode === 'default') {
+    customAhpWeights = null;
+    if (defaultAhpResult) {
+      ahpMatrix = defaultAhpResult.matrix.map((row) => [...row]);
+      renderAHP(defaultAhpResult);
+    }
+  } else if (mode === 'weights') {
+    const baseWeights = (ahpCurrentResult?.weights || defaultAhpResult?.weights || [0.0815, 0.0815, 0.1491, 0.2499, 0.4379]);
+    if (!customAhpWeights) {
+      customAhpWeights = baseWeights.map((w) => Number((w * 100).toFixed(2)));
+    }
+    renderWeightsEditor();
+    recalcFromWeights();
+  } else if (mode === 'matrix') {
+    customAhpWeights = null;
+    if (ahpMatrix) {
+      recalcFromMatrix();
+    }
+  }
+  updateAhpUIState();
+}
+
+function updateAhpUIState() {
+  const isDefault = ahpMode === 'default';
+  const isWeights = ahpMode === 'weights';
+  const isMatrix = ahpMode === 'matrix';
+
+  if ($('ahpMatrixContainer')) $('ahpMatrixContainer').classList.toggle('hidden', isWeights);
+  if ($('ahpWeightsContainer')) $('ahpWeightsContainer').classList.toggle('hidden', !isWeights);
+  if ($('resetAhpBtn')) $('resetAhpBtn').classList.toggle('hidden', isDefault);
+  if ($('reapplyAhpBtn')) {
+    $('reapplyAhpBtn').classList.toggle('hidden', !lastAnalysisAction);
+    $('reapplyAhpBtn').disabled = !lastAnalysisAction || (ahpCurrentResult && !ahpCurrentResult.consistent);
+  }
+
+  if ($('ahpMatrixTitle')) {
+    $('ahpMatrixTitle').textContent = isMatrix
+      ? 'Matriks Perbandingan Berpasangan · Mode Edit'
+      : 'Matriks Perbandingan Berpasangan · Tetap';
+  }
+  if ($('ahpMatrixBadge')) {
+    $('ahpMatrixBadge').textContent = isMatrix ? 'Skala Saaty 1/9 – 9' : 'Read-only';
+  }
+  if ($('ahpMatrixHint')) {
+    $('ahpMatrixHint').textContent = isMatrix
+      ? 'Ubah nilai pada segitiga atas (baris dibandingkan terhadap kolom). Segitiga bawah otomatis dihitung resiprokal (1/x).'
+      : 'Matriks ini dipakai sebagai profil dasar penelitian. Gunakan tab di atas untuk mengatur bobot atau matriks secara manual.';
+  }
+  if ($('ahpBanner')) {
+    if (isDefault) {
+      $('ahpBanner').className = 'alert alert-warning compact';
+      $('ahpBanner').innerHTML = 'Profil AHP dasar v1.0 dikunci untuk menjaga konsistensi. Nilai perbandingan berpasangan merupakan penetapan peneliti yang diinformasikan oleh literatur, <strong>bukan bobot yang dikutip langsung dari satu jurnal</strong>. CR menguji konsistensi internal matriks.';
+    } else if (isWeights) {
+      $('ahpBanner').className = 'alert alert-info compact';
+      $('ahpBanner').innerHTML = '<strong>Mode Bobot Langsung:</strong> Atur bobot C1–C5 secara manual menggunakan slider atau angka. Nilai otomatis dinormalisasi agar berjumlah 100% dan langsung dipakai pada peringkat TOPSIS.';
+    } else {
+      $('ahpBanner').className = 'alert alert-info compact';
+      $('ahpBanner').innerHTML = '<strong>Mode Matriks Berpasangan:</strong> Atur nilai perbandingan Saaty (1/9 – 9). Pastikan nilai Consistency Ratio <strong>CR ≤ 0,10</strong> agar matriks valid untuk TOPSIS.';
+    }
+  }
+}
+
+function renderWeightsEditor() {
+  const editor = $('ahpWeightsEditor');
+  if (!editor || !customAhpWeights) return;
+  const total = customAhpWeights.reduce((a, b) => a + (Number(b) > 0 ? Number(b) : 0), 0);
+  editor.innerHTML = AHP_CRITERIA.map((c, i) => {
+    const val = customAhpWeights[i];
+    const normPct = total > 0 ? (val / total) * 100 : 20;
+    return `
+      <div class="ahp-w-row">
+        <div class="ahp-w-head">
+          <strong>${c.code} · ${esc(c.label)}</strong>
+          <span class="ahp-w-dir">${esc(c.dir)}</span>
+        </div>
+        <div class="ahp-w-controls">
+          <input type="range" min="1" max="100" step="0.5" value="${Math.min(100, Math.max(1, val))}" data-w-idx="${i}" data-w-type="range" aria-label="Slider bobot ${c.code}" />
+          <input type="number" min="0.1" max="1000" step="0.1" value="${val}" data-w-idx="${i}" data-w-type="num" aria-label="Nilai bobot ${c.code}" />
+          <span class="ahp-w-norm" id="ahpNormPct_${i}">${fmt(normPct, 2)}%</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  if ($('ahpRawTotal')) {
+    $('ahpRawTotal').textContent = `${fmt(total, 1)}%`;
+  }
+
+  editor.querySelectorAll('input').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const idx = Number(e.target.dataset.wIdx);
+      const raw = parseFloat(e.target.value);
+      if (!Number.isFinite(raw) || raw <= 0) return;
+      customAhpWeights[idx] = raw;
+      const siblingType = e.target.dataset.wType === 'range' ? 'num' : 'range';
+      const sibling = editor.querySelector(`input[data-w-idx="${idx}"][data-w-type="${siblingType}"]`);
+      if (sibling) sibling.value = siblingType === 'range' ? Math.min(100, Math.max(1, raw)) : raw;
+
+      const curTotal = customAhpWeights.reduce((a, b) => a + (Number(b) > 0 ? Number(b) : 0), 0);
+      if ($('ahpRawTotal')) $('ahpRawTotal').textContent = `${fmt(curTotal, 1)}%`;
+      AHP_CRITERIA.forEach((_, k) => {
+        const el = $(`ahpNormPct_${k}`);
+        if (el && curTotal > 0) el.textContent = `${fmt((customAhpWeights[k] / curTotal) * 100, 2)}%`;
+      });
+
+      clearTimeout(ahpWeightsTimer);
+      ahpWeightsTimer = setTimeout(() => recalcFromWeights(), 120);
+    });
+  });
+}
+
+async function recalcFromMatrix() {
+  try {
+    const res = await api('/api/ahp/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ matrix: ahpMatrix })
+    });
+    renderAHP(res);
+  } catch (error) {
+    showAlert(error.message, 'warning');
+  }
+}
+
+async function recalcFromWeights() {
+  if (!customAhpWeights || customAhpWeights.some((w) => !Number.isFinite(w) || w <= 0)) return;
+  try {
+    const res = await api('/api/ahp/weights', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ weights: customAhpWeights })
+    });
+    renderAHP(res);
+  } catch (error) {
+    showAlert(error.message, 'warning');
+  }
+}
+
 function renderAHP(result) {
-  ahpMatrix = result.matrix || ahpMatrix;
+  ahpCurrentResult = result;
+  ahpMatrix = result.matrix ? result.matrix.map((r) => [...r]) : ahpMatrix;
   const codes = ['C1', 'C2', 'C3', 'C4', 'C5'];
   const labels = ['Air temp.', 'Process temp.', 'Rotational speed', 'Torque', 'Tool wear'];
+  const isEditableMatrix = ahpMode === 'matrix';
+
   let html = '<table class="matrix"><thead><tr><th></th>' + codes.map((x) => `<th>${x}</th>`).join('') + '</tr></thead><tbody>';
   for (let i = 0; i < 5; i++) {
     html += `<tr><th>${codes[i]}</th>`;
     for (let j = 0; j < 5; j++) {
-      if (i === j) html += '<td class="diag">1</td>';
-      else html += `<td class="${i === j ? 'diag' : ''}">${fmt(ahpMatrix[i][j], 4)}</td>`;
+      if (i === j) {
+        html += '<td class="diag">1</td>';
+      } else if (isEditableMatrix && i < j) {
+        const cur = Number(ahpMatrix[i][j]);
+        const hasExact = SAATY_VALUES.some((opt) => Math.abs(opt.val - cur) < 1e-6);
+        const optionsHtml = (hasExact ? SAATY_VALUES : [{ val: cur, label: fmt(cur, 3) }, ...SAATY_VALUES])
+          .map((opt) => `<option value="${opt.val}" ${Math.abs(opt.val - cur) < 1e-6 ? 'selected' : ''}>${opt.label}</option>`)
+          .join('');
+        html += `<td><select data-i="${i}" data-j="${j}" aria-label="${codes[i]} vs ${codes[j]}">${optionsHtml}</select></td>`;
+      } else {
+        const cls = i > j ? 'recip' : '';
+        html += `<td class="${cls}">${isEditableMatrix ? fmtSaaty(ahpMatrix[i][j]) : fmt(ahpMatrix[i][j], 4)}</td>`;
+      }
     }
     html += '</tr>';
   }
   html += '</tbody></table>';
   $('ahpMatrix').innerHTML = html;
+
+  if (isEditableMatrix) {
+    $('ahpMatrix').querySelectorAll('select').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const i = Number(e.target.dataset.i);
+        const j = Number(e.target.dataset.j);
+        const val = parseFloat(e.target.value);
+        if (!Number.isFinite(val) || val <= 0) return;
+        ahpMatrix[i][j] = val;
+        ahpMatrix[j][i] = 1 / val;
+        recalcFromMatrix();
+      });
+    });
+  }
+
   const weights = result.weights || [];
   const maxWeight = Math.max(...weights, 1);
   $('weightBars').innerHTML = weights.map((weight, i) => `
@@ -188,16 +392,33 @@ function renderAHP(result) {
   $('ciValue').textContent = fmt(result.ci, 6);
   $('riValue').textContent = fmt(result.ri, 2);
   $('crValue').textContent = fmt(result.cr, 6);
-  $('ahpStatus').textContent = 'Profil dasar terkunci';
-  $('ahpStatus').className = `status-pill ${result.consistent ? 'warning' : 'bad'}`;
-  $('crNotice').textContent = result.consistent
-    ? 'CR ≤ 0,10: matriks konsisten secara matematis. Nilai bobot adalah profil dasar penelitian dengan justifikasi literatur; bukan angka bobot yang disalin langsung dari satu jurnal dan belum dinilai langsung oleh pakar.'
-    : 'CR > 0,10: perbaiki perbandingan sebelum menjalankan TOPSIS.';
+
+  if (ahpMode === 'default') {
+    $('ahpStatus').textContent = 'Profil dasar terkunci';
+    $('ahpStatus').className = `status-pill ${result.consistent ? 'warning' : 'bad'}`;
+    $('crNotice').textContent = result.consistent
+      ? 'CR ≤ 0,10: matriks konsisten secara matematis. Nilai bobot adalah profil dasar penelitian dengan justifikasi literatur; bukan angka bobot yang disalin langsung dari satu jurnal dan belum dinilai langsung oleh pakar.'
+      : 'CR > 0,10: perbaiki perbandingan sebelum menjalankan TOPSIS.';
+  } else if (ahpMode === 'weights') {
+    $('ahpStatus').textContent = 'Bobot manual aktif';
+    $('ahpStatus').className = 'status-pill good';
+    $('crNotice').textContent = 'Bobot diatur manual langsung dan dinormalisasi (Σw = 1,0). Matriks rasio konsisten (CR = 0,0000).';
+  } else {
+    $('ahpStatus').textContent = result.consistent ? 'Matriks kustom konsisten' : 'Tidak konsisten (CR > 0,10)';
+    $('ahpStatus').className = `status-pill ${result.consistent ? 'good' : 'bad'}`;
+    $('crNotice').textContent = result.consistent
+      ? 'CR ≤ 0,10: matriks perbandingan kustom konsisten dan siap digunakan pada perhitungan TOPSIS.'
+      : 'CR > 0,10: matriks perbandingan belum konsisten! Sesuaikan nilai perbandingan sebelum menjalankan TOPSIS.';
+  }
+
   $('crNotice').className = `alert compact ${result.consistent ? 'alert-info' : 'alert-warning'}`;
   $('ahpNormalized').textContent = JSON.stringify(result.normalized_matrix || [], null, 2);
   $('ahpLambda').textContent = JSON.stringify({A_times_w: result.aw, lambda_each: result.lambdas, lambda_max: result.lambda_max, CI: result.ci, RI: result.ri, CR: result.cr}, null, 2);
   $('metricCR').textContent = fmt(result.cr, 4);
-  $('metricCRCaption').textContent = result.consistent ? 'Konsisten · profil dasar v1.0' : 'Belum konsisten';
+  $('metricCRCaption').textContent = ahpMode === 'default'
+    ? (result.consistent ? 'Konsisten · profil dasar v1.0' : 'Belum konsisten')
+    : (result.consistent ? `Konsisten · ${ahpMode === 'weights' ? 'bobot manual' : 'matriks kustom'}` : 'Belum konsisten (CR > 0,10)');
+  updateAhpUIState();
 }
 
 async function validateUpload() {
@@ -223,27 +444,59 @@ async function validateUpload() {
   } finally { $('validateUpload').disabled = false; }
 }
 
-async function runUpload() {
+function ensureAhpConsistent() {
+  if (ahpCurrentResult && !ahpCurrentResult.consistent) {
+    showAlert(`Matriks AHP belum konsisten (CR=${fmt(ahpCurrentResult.cr, 4)} > 0,10). Perbaiki perbandingan di Langkah 03 terlebih dahulu.`, 'warning');
+    $('ahp-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return false;
+  }
+  return true;
+}
+
+async function runUpload(scrollTarget = '#overview-section') {
   const file = $('fileInput').files[0];
   if (!file) { showAlert('Pilih file CSV atau XLSX terlebih dahulu.', 'warning'); return; }
+  if (!ensureAhpConsistent()) return;
   if (!uploadValidated) {
     await validateUpload();
     if (!uploadValidated) return;
   }
-  const form = new FormData(); form.append('file', file); form.append('ahp_matrix', JSON.stringify(ahpMatrix));
-  await runRequest('/api/analyze/upload', form);
+  lastAnalysisAction = 'upload';
+  const form = new FormData();
+  form.append('file', file);
+  if (ahpMode === 'weights' && customAhpWeights) {
+    form.append('ahp_weights', JSON.stringify(customAhpWeights));
+  } else {
+    form.append('ahp_matrix', JSON.stringify(ahpMatrix));
+  }
+  await runRequest('/api/analyze/upload', form, false, scrollTarget);
 }
 
-async function runDemo() {
-  const form = new FormData(); form.append('ahp_matrix', JSON.stringify(ahpMatrix));
-  await runRequest('/api/analyze/demo', form);
+async function runDemo(scrollTarget = '#overview-section') {
+  if (!ensureAhpConsistent()) return;
+  lastAnalysisAction = 'demo';
+  const form = new FormData();
+  if (ahpMode === 'weights' && customAhpWeights) {
+    form.append('ahp_weights', JSON.stringify(customAhpWeights));
+  } else {
+    form.append('ahp_matrix', JSON.stringify(ahpMatrix));
+  }
+  await runRequest('/api/analyze/demo', form, false, scrollTarget);
 }
 
-async function runManual() {
-  await runRequest('/api/analyze/manual', {rows: manualRows, ahp_matrix: ahpMatrix}, true);
+async function runManual(scrollTarget = '#overview-section') {
+  if (!ensureAhpConsistent()) return;
+  lastAnalysisAction = 'manual';
+  const payload = { rows: manualRows };
+  if (ahpMode === 'weights' && customAhpWeights) {
+    payload.ahp_weights = customAhpWeights;
+  } else {
+    payload.ahp_matrix = ahpMatrix;
+  }
+  await runRequest('/api/analyze/manual', payload, true, scrollTarget);
 }
 
-async function runRequest(url, body, isJson = false) {
+async function runRequest(url, body, isJson = false, scrollTarget = '#overview-section') {
   setBusy(true);
   try {
     const options = isJson
@@ -251,7 +504,8 @@ async function runRequest(url, body, isJson = false) {
       : {method:'POST', body};
     current = await api(url, options);
     renderResults(current);
-    document.querySelector('#overview-section').scrollIntoView({behavior:'smooth', block:'start'});
+    const targetEl = document.querySelector(scrollTarget);
+    if (targetEl) targetEl.scrollIntoView({behavior:'smooth', block:'start'});
     showAlert('Analisis selesai. Periksa catatan mode model, sumber AHP, dan batas interpretasi sebelum menggunakan hasil.', 'success');
   } catch (error) {
     showAlert(error.message, 'warning');
@@ -268,7 +522,9 @@ function renderResults(result) {
   $('activeMode').textContent = modeLabel;
   $('analysisModeTag').textContent = modeLabel;
   $('metricCR').textContent = fmt(result.ahp.cr, 4);
-  $('metricCRCaption').textContent = result.ahp.consistent ? 'Konsisten · asumsi peneliti' : 'Tidak konsisten';
+  $('metricCRCaption').textContent = ahpMode === 'default'
+    ? (result.ahp.consistent ? 'Konsisten · profil dasar v1.0' : 'Tidak konsisten')
+    : (result.ahp.consistent ? `Konsisten · ${ahpMode === 'weights' ? 'bobot manual' : 'matriks kustom'}` : 'Tidak konsisten');
   renderRF(result);
   renderAHP(result.ahp);
   renderRanking(result);
@@ -472,11 +728,35 @@ function renderManualBatch() {
 
 $('refreshStatus').addEventListener('click', refreshStatus);
 $('validateUpload').addEventListener('click', validateUpload);
-$('analyzeUpload').addEventListener('click', runUpload);
-$('analyzeDemo').addEventListener('click', runDemo);
-$('analyzeManual').addEventListener('click', runManual);
+$('analyzeUpload').addEventListener('click', () => runUpload('#overview-section'));
+$('analyzeDemo').addEventListener('click', () => runDemo('#overview-section'));
+$('analyzeManual').addEventListener('click', () => runManual('#overview-section'));
 $('addManual').addEventListener('click', addManual);
 $('clearManual').addEventListener('click', () => { manualRows = []; renderManualBatch(); });
+document.querySelectorAll('.ahp-mode-tabs .tab').forEach((btn) => {
+  btn.addEventListener('click', () => setAhpMode(btn.dataset.ahpMode));
+});
+if ($('resetAhpBtn')) {
+  $('resetAhpBtn').addEventListener('click', () => {
+    setAhpMode('default');
+    showAlert('Bobot AHP dikembalikan ke Profil Dasar v1.0.', 'info');
+  });
+}
+if ($('equalWeightsBtn')) {
+  $('equalWeightsBtn').addEventListener('click', () => {
+    customAhpWeights = [20, 20, 20, 20, 20];
+    renderWeightsEditor();
+    recalcFromWeights();
+  });
+}
+if ($('reapplyAhpBtn')) {
+  $('reapplyAhpBtn').addEventListener('click', () => {
+    if (!lastAnalysisAction) return;
+    if (lastAnalysisAction === 'demo') runDemo('#topsis-section');
+    else if (lastAnalysisAction === 'upload') runUpload('#topsis-section');
+    else if (lastAnalysisAction === 'manual') runManual('#topsis-section');
+  });
+}
 $('fileInput').addEventListener('change', () => { uploadValidated = false; $('analyzeUpload').disabled = true; $('uploadPreview').classList.add('hidden'); });
 $('rfSearch').addEventListener('input', () => { rfPage = 1; if (current) renderRFTable(current.predictions); });
 $('rfFilter').addEventListener('change', () => { rfPage = 1; if (current) renderRFTable(current.predictions); });
