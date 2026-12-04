@@ -194,6 +194,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .topbar-breadcrumb span { color: var(--ink); font-weight: 600; }
 .topbar-breadcrumb svg { width: 12px; height: 12px; color: var(--muted-light); }
 .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.lang-switch {
+  display: inline-flex; align-items: center; padding: 2px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg);
+}
+.lang-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 700; padding: 4px 8px;
+  border-radius: 6px; cursor: pointer; transition: all .15s;
+  line-height: 1.2;
+}
+.lang-btn:hover { color: var(--ink); }
+.lang-btn.active { background: var(--ink); color: #fff; }
 .icon-button {
   width: 34px; height: 34px;
   border: 1px solid var(--border); border-radius: var(--radius);
@@ -864,6 +877,7 @@ footer {
   .topbar { padding: 0 10px; }
   .topbar-breadcrumb { max-width: 100px; }
   .status-pill { max-width: 110px; }
+  .lang-btn { padding: 4px 6px; font-size: 10px; }
   .hero h1 { font-size: 17px; }
   .metric-card strong { font-size: 18px; }
 }
