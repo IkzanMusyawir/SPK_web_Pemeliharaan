@@ -13,8 +13,7 @@ USER appuser
 # Copy project files
 COPY --chown=appuser:appuser . .
 
-# Hugging Face Spaces routes traffic to port 7860
-EXPOSE 7860
+EXPOSE 8000
 
-CMD ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["sh", "-c", "uvicorn backend.app:app --host 0.0.0.0 --port ${PORT:-8000}"]
 
